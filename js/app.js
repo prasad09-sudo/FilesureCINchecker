@@ -175,17 +175,28 @@ async function copyText(text, label = 'Copied to clipboard') {
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       await navigator.clipboard.writeText(text);
-    } else {
-      const temp = document.createElement('textarea');
-      temp.value = text;
-      temp.style.position = 'fixed';
-      temp.style.opacity = '0';
-      document.body.appendChild(temp);
-      temp.select();
-      document.execCommand('copy');
-      temp.remove();
+      showToast(label);
+      return;
     }
-    showToast(label);
+  } catch {
+    // Fall through to execCommand fallback below (e.g. restricted permissions)
+  }
+
+  try {
+    const temp = document.createElement('textarea');
+    temp.value = text;
+    temp.setAttribute('readonly', '');
+    temp.style.position = 'fixed';
+    temp.style.opacity = '0';
+    document.body.appendChild(temp);
+    temp.select();
+    const ok = document.execCommand('copy');
+    temp.remove();
+    if (ok) {
+      showToast(label);
+    } else {
+      showToast('Copy failed — please copy manually.');
+    }
   } catch {
     showToast('Copy failed — please copy manually.');
   }
@@ -375,7 +386,8 @@ function renderKPIs() {
   el.kpiInvalid.textContent = s.invalid.toLocaleString();
 
   el.kpiSplit.textContent = `${s.cinCount.toLocaleString()} / ${s.llpinCount.toLocaleString()}`;
-  el.kpiDupes.textContent = `CIN / LLPIN • ${s.duplicateCount.toLocaleString()} dupes`;
+  const dupeWord = s.duplicateCount === 1 ? 'dupe' : 'dupes';
+  el.kpiDupes.textContent = `CIN / LLPIN • ${s.duplicateCount.toLocaleString()} ${dupeWord}`;
 }
 
 function makeStatusBadge(syntaxStatus) {
