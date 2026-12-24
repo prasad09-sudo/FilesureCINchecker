@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="FileSure CIN & LLPIN Intelligence Checker — client-side syntax validation, structural decoding, and provenance-backed compliance diagnostics for Indian CINs and LLPINs."
+    />
+    <meta name="theme-color" content="#0B1B34" />
+    <title>FileSure – CIN &amp; LLPIN Intelligence Checker</title>
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <!-- Top Navigation Header -->
+    <header class="site-header" role="banner">
+      <div class="container header-inner">
+        <div class="brand">
+          <img
+            src="assets/favicon.svg"
+            alt="FileSure mark"
+            class="brand-mark"
+            width="36"
+            height="36"
+          />
+          <div class="brand-text">
+            <span class="brand-name">FileSure</span>
+            <span class="brand-subtitle">CIN &amp; LLPIN Intelligence Checker</span>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <span class="trust-pill" title="All validation runs locally inside your browser">
+            <span class="trust-dot" aria-hidden="true"></span>
+            Client-Side Only &bull; Zero Uploads
+          </span>
+          <button
+            type="button"
+            class="btn btn-header-outline"
+            id="open-reference-btn"
+            aria-haspopup="dialog"
+            aria-controls="reference-modal"
+          >
+            Format Reference
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" class="main-content">
+      <div class="container">
+        <!-- Compact Intro & Verification Scope Banner -->
+        <section class="intro-section" aria-labelledby="page-title">
+          <div class="intro-copy">
+            <p class="eyebrow">Indian Corporate Compliance Utility</p>
+            <h1 id="page-title">Validate &amp; Decode CIN and LLPIN Identifiers</h1>
+            <p class="intro-lead">
+              Bulk-check Indian Corporate Identification Numbers (CIN) and LLP
+              Identification Numbers (LLPIN) in seconds with exact position-level
+              diagnostics, provenance-tagged state/classification lookups, and
+              large-list performance.
+            </p>
+          </div>
+
+          <aside class="scope-banner" role="note" aria-label="Verification scope notice">
+            <div class="scope-banner-title">
+              Syntax Validation vs. Official MCA Verification
+            </div>
+            <p>
+              This tool validates <strong>format and documented reference data only</strong>
+              inside your browser. It cannot confirm whether an entity is registered,
+              active, struck off, or currently listed on a stock exchange. Always verify
+              live records on
+              <a
+                href="https://www.mca.gov.in/"
+                target="_blank"
+                rel="noopener noreferrer"
+                >mca.gov.in</a
+              >.
+            </p>
+          </aside>
+        </section>
+
+        <!-- Input Workspace Card -->
+        <section class="card workspace-card" aria-labelledby="input-heading">
+          <div class="card-header">
+            <div>
+              <h2 id="input-heading" class="card-title">Paste Identifiers</h2>
+              <p class="card-description">
+                Enter one CIN (21 characters) or LLPIN (<code>AAA-0001</code>) per line.
+                Blank lines are ignored; outer spaces and lowercase letters are normalized.
+              </p>
+            </div>
+            <div class="input-stats" id="input-stats" aria-live="polite">
+              0 entries &bull; 0 blanks
+            </div>
+          </div>
+
+          <div class="textarea-wrapper">
+            <label for="identifiers-input" class="sr-only">
+              CIN and LLPIN identifiers, one per line
+            </label>
+            <textarea
+              id="identifiers-input"
+              class="code-textarea"
+              rows="7"
+              spellcheck="false"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              placeholder="Paste synthetic or real identifiers, one per line...&#10;Example (synthetic format only):&#10;U12345MH2020PTC000001&#10;L54321DL2015PLC012345&#10;AAA-0001"
+            ></textarea>
+          </div>
+
+          <div class="workspace-toolbar">
+            <div class="button-group">
+              <button type="button" id="validate-btn" class="btn btn-primary">
+                Validate Identifiers
+              </button>
+              <button type="button" id="sample-btn" class="btn btn-secondary">
+                Load Synthetic Sample
+              </button>
+              <label for="file-import-input" class="btn btn-secondary file-btn">
+                Import .txt / .csv
+              </label>
+              <input
+                type="file"
+                id="file-import-input"
+                class="sr-only"
+                accept=".txt,.csv,text/plain,text/csv"
+              />
+              <button type="button" id="clear-btn" class="btn btn-ghost">
+                Clear
+              </button>
+            </div>
+
+            <div class="workspace-options">
+              <label class="toggle-control" for="hide-duplicates-toggle">
+                <input type="checkbox" id="hide-duplicates-toggle" />
+                <span>Hide duplicate rows in view</span>
+              </label>
+              <span class="shortcut-hint" aria-hidden="true">
+                <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to validate
+              </span>
+            </div>
+          </div>
+
+          <!-- Progress bar shown only during chunked processing of very large lists -->
+          <div
+            id="progress-region"
+            class="progress-region"
+            hidden
+            aria-live="polite"
+          >
+            <div class="progress-label">
+              <span id="progress-text">Processing identifiers…</span>
+              <span id="progress-percent">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="progress-fill"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Empty State (shown before first run) -->
+        <section id="empty-state" class="empty-state" aria-live="polite">
+          <div class="empty-state-inner">
+            <h2>Ready to inspect your list</h2>
+            <p>
+              Paste one or more identifiers above — or click
+              <strong>Load Synthetic Sample</strong> to explore valid formats,
+              reference-data warnings, legacy/variant state codes, Unicode dash
+              errors, duplicates, and multi-segment syntax failures.
+            </p>
+          </div>
+        </section>
+
+        <!-- Results Container (hidden until validated) -->
+        <section
+          id="results-section"
+          class="results-section"
+          hidden
+          aria-labelledby="results-heading"
+        >
+          <div class="section-heading-row">
+            <h2 id="results-heading" class="section-title">Validation Results</h2>
+            <span class="verification-chip">
+              Offline Check &bull; Not Verified Against MCA Records
+            </span>
+          </div>
+
+          <!-- KPI Summary Cards -->
+          <div class="kpi-grid" role="region" aria-label="Summary metrics">
+            <article class="kpi-card">
+              <span class="kpi-label">Total Processed</span>
+              <strong class="kpi-value" id="kpi-total">0</strong>
+              <span class="kpi-meta" id="kpi-blanks">0 blank lines skipped</span>
+            </article>
+
+            <article class="kpi-card kpi-valid">
+              <span class="kpi-label">Valid Syntax</span>
+              <strong class="kpi-value" id="kpi-valid">0</strong>
+              <span class="kpi-meta" id="kpi-valid-pct">0% clean format</span>
+            </article>
+
+            <article class="kpi-card kpi-warning">
+              <span class="kpi-label">Valid w/ Warnings</span>
+              <strong class="kpi-value" id="kpi-warnings">0</strong>
+              <span class="kpi-meta">Reference / anomaly notes</span>
+            </article>
+
+            <article class="kpi-card kpi-invalid">
+              <span class="kpi-label">Invalid Syntax</span>
+              <strong class="kpi-value" id="kpi-invalid">0</strong>
+              <span class="kpi-meta">Structural format defects</span>
+            </article>
+
+            <article class="kpi-card kpi-accent">
+              <span class="kpi-label">Breakdown</span>
+              <strong class="kpi-value kpi-value-split" id="kpi-split">0 / 0</strong>
+              <span class="kpi-meta" id="kpi-dupes">CIN / LLPIN &bull; 0 dupes</span>
+            </article>
+          </div>
+
+          <!-- Filter, Search & Export Toolbar -->
+          <div class="card results-card">
+            <div class="results-toolbar">
+              <div
+                class="filter-pills"
+                role="tablist"
+                aria-label="Filter results"
+                id="filter-pills"
+              >
+                <button type="button" class="pill is-active" data-filter="all" role="tab" aria-selected="true">All</button>
+                <button type="button" class="pill" data-filter="valid" role="tab" aria-selected="false">Valid</button>
+                <button type="button" class="pill" data-filter="warnings" role="tab" aria-selected="false">Warnings</button>
+                <button type="button" class="pill" data-filter="invalid" role="tab" aria-selected="false">Invalid</button>
+                <button type="button" class="pill" data-filter="cin" role="tab" aria-selected="false">CIN</button>
+                <button type="button" class="pill" data-filter="llpin" role="tab" aria-selected="false">LLPIN</button>
+                <button type="button" class="pill" data-filter="duplicates" role="tab" aria-selected="false">Duplicates</button>
+              </div>
+
+              <div class="results-tools-right">
+                <div class="search-field">
+                  <label for="results-search" class="sr-only">Search results</label>
+                  <input
+                    type="search"
+                    id="results-search"
+                    placeholder="Filter by ID, state, class, error…"
+                  />
+                </div>
+                <div class="export-group">
+                  <button type="button" id="copy-valid-btn" class="btn btn-sm btn-secondary">
+                    Copy Valid
+                  </button>
+                  <button type="button" id="export-csv-btn" class="btn btn-sm btn-secondary">
+                    Export CSV
+                  </button>
+                  <button type="button" id="export-json-btn" class="btn btn-sm btn-secondary">
+                    JSON
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Active results status line -->
+            <div class="results-meta-bar" id="results-meta-bar" aria-live="polite">
+              Showing 0 results
+            </div>
+
+            <!-- Desktop Results Table -->
+            <div class="table-wrap">
+              <table class="results-table" id="results-table">
+                <thead>
+                  <tr>
+                    <th scope="col" class="col-line">Line</th>
+                    <th scope="col" class="col-id">Identifier</th>
+                    <th scope="col" class="col-type">Type</th>
+                    <th scope="col" class="col-status">Syntax Status</th>
+                    <th scope="col" class="col-decoded">Decoded Summary</th>
+                    <th scope="col" class="col-notes">Diagnostics</th>
+                    <th scope="col" class="col-action">Details</th>
+                  </tr>
+                </thead>
+                <tbody id="results-tbody"></tbody>
+              </table>
+            </div>
+
+            <!-- Mobile Stacked Card List -->
+            <div class="mobile-cards" id="mobile-cards"></div>
+
+            <!-- Empty Filter Result Message -->
+            <div id="no-matches" class="no-matches" hidden>
+              No rows match your current filter or search term.
+            </div>
+
+            <!-- Pagination Bar -->
+            <div class="pagination-bar" id="pagination-bar">
+              <div class="page-size-group">
+                <label for="page-size-select">Rows per page</label>
+                <select id="page-size-select">
+                  <option value="25">25</option>
+                  <option value="50" selected>50</option>
+                  <option value="100">100</option>
+                  <option value="250">250</option>
+                </select>
+              </div>
+              <div class="page-controls">
+                <span id="page-indicator" class="page-indicator">Page 1 of 1</span>
+                <button type="button" id="prev-page-btn" class="btn btn-sm btn-secondary">
+                  Previous
+                </button>
+                <button type="button" id="next-page-btn" class="btn btn-sm btn-secondary">
+                  Next
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Format & Methodology Reference Modal -->
+    <div
+      id="reference-modal"
+      class="modal-backdrop"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="reference-modal-title"
+    >
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <div>
+            <h2 id="reference-modal-title">Format &amp; Reference Methodology</h2>
+            <p class="modal-subtitle">
+              Documented structural rules, provenance tiers, and source links
+            </p>
+          </div>
+          <button
+            type="button"
+            class="btn btn-ghost modal-close-btn"
+            id="close-reference-btn"
+            aria-label="Close reference dialog"
+          >
+            &times;
+          </button>
+        </div>
+
+        <div class="modal-tabs" role="tablist" aria-label="Reference sections">
+          <button type="button" class="modal-tab is-active" data-tab="structure" role="tab" aria-selected="true">
+            CIN &amp; LLPIN Format
+          </button>
+          <button type="button" class="modal-tab" data-tab="states" role="tab" aria-selected="false">
+            State / UT Codes
+          </button>
+          <button type="button" class="modal-tab" data-tab="classes" role="tab" aria-selected="false">
+            Classifications
+          </button>
+          <button type="button" class="modal-tab" data-tab="sources" role="tab" aria-selected="false">
+            Sources &amp; Caveats
+          </button>
+        </div>
+
+        <div class="modal-body" id="reference-modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Subtle Toast Notification -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- Footer -->
+    <footer class="site-footer" role="contentinfo">
+      <div class="container footer-inner">
+        <div class="footer-note">
+          <strong>FileSure – CIN &amp; LLPIN Intelligence Checker</strong>
+          <p>
+            Not affiliated with the Ministry of Corporate Affairs (MCA), Government of
+            India. Syntax validation and reference-data lookup run entirely in your
+            browser and do not verify active registration or current stock exchange
+            listing status.
+          </p>
+        </div>
+        <div class="footer-links">
+          <a href="https://www.mca.gov.in/" target="_blank" rel="noopener noreferrer"
+            >MCA Portal</a
+          >
+          <a
+            href="https://org-id.guide/list/IN-MCA"
+            target="_blank"
+            rel="noopener noreferrer"
+            >org-id.guide (IN-MCA)</a
+          >
+          <button type="button" class="footer-link-btn" id="footer-ref-btn">
+            Sources &amp; Methodology
+          </button>
+        </div>
+      </div>
+    </footer>
+
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>
